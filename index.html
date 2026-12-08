@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bismarcks Kassette – Mini-Escape-Room 1871</title>
+<style>
+  :root{
+    --bg:#16130f; --panel:#221d17; --panel2:#2c261e; --line:#4a3f30;
+    --gold:#d4ac5a; --gold2:#f0d595; --text:#efe6d6; --muted:#b3a68f;
+    --red:#d9534f; --green:#5fb37a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.45}
+  body{min-height:100vh;background:radial-gradient(ellipse at top,#2b2418 0%,var(--bg) 70%)}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 14px 90px}
+  header.bar{position:sticky;top:0;z-index:20;background:rgba(22,19,15,.95);
+    border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
+  header.bar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;
+    justify-content:space-between;padding:8px 14px;gap:8px}
+  .timer{font-family:"Courier New",monospace;font-size:1.5rem;font-weight:bold;color:var(--gold2);letter-spacing:1px}
+  .timer.low{color:#f0a04b}.timer.over{color:var(--red)}
+  .pill{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 10px;white-space:nowrap}
+  h1{font-size:1.6rem;color:var(--gold2);margin:.4em 0 .2em;text-align:center;letter-spacing:.5px}
+  h2{font-size:1.3rem;color:var(--gold2);margin:.3em 0 .4em}
+  .sub{text-align:center;color:var(--muted);font-style:italic;margin-bottom:1em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+  .story{border-left:3px solid var(--gold);padding-left:12px;font-style:italic}
+  button{font-family:inherit;font-size:1rem;cursor:pointer}
+  .btn{display:block;width:100%;padding:14px;border-radius:12px;border:1px solid var(--gold);
+    background:linear-gradient(#c79d4c,#a87e35);color:#1b150d;font-weight:bold;margin-top:12px}
+  .btn:disabled{opacity:.45}
+  .btn.ghost{background:transparent;color:var(--gold2)}
+  .btn.small{display:inline-block;width:auto;padding:8px 14px;margin:0}
+  input[type=text]{width:100%;padding:12px;font-size:1rem;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-family:inherit}
+  .locks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .lock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-align:center;color:var(--text)}
+  .lock .ic{font-size:2rem;line-height:1}
+  .lock .t{font-weight:bold;margin-top:6px}
+  .lock .d{font-family:"Courier New",monospace;font-size:1.6rem;color:var(--gold2);margin-top:4px;min-height:1.6em}
+  .lock.open{border-color:var(--green);background:#1f2a20}
+  .hidden{display:none!important}
+  .item{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:11px;margin:8px 0;cursor:pointer;user-select:none}
+  .item .n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--gold);color:#1b150d;
+    font-weight:bold;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}
+  .item .yr{display:block;font-size:.85rem;color:var(--gold2);margin-top:2px}
+  .slot{border:1px dashed var(--line);border-radius:10px;padding:10px;color:var(--muted);text-align:center;margin:8px 0;font-size:.9rem}
+  .lbl{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:14px}
+  .match{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px;margin:9px 0}
+  .match select{width:100%;margin-top:8px;padding:10px;font-size:1rem;border-radius:8px;background:#15120e;color:var(--text);border:1px solid var(--line);font-family:inherit}
+  .match.ok{border-color:var(--green)} .match.bad{border-color:var(--red)}
+  .stmt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0;cursor:pointer;user-select:none}
+  .stmt.sel{border-color:var(--red);background:#3a2020}
+  .stmt.locked{border-color:var(--red);background:#3a2020;cursor:default}
+  .stmt .fix{display:block;margin-top:6px;color:#9fd8ad;font-size:.92rem}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .msg{margin-top:10px;padding:10px;border-radius:10px;font-size:.95rem}
+  .msg.err{background:#3a2020;border:1px solid var(--red)}
+  .msg.ok{background:#1f2a20;border:1px solid var(--green)}
+  .msg.hint{background:#2f2a1a;border:1px solid var(--gold)}
+  .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--red);color:#fff;
+    font-family:Arial,sans-serif;font-weight:bold;padding:10px 18px;border-radius:30px;z-index:50;
+    opacity:0;transition:opacity .25s}
+  .toast.show{opacity:1}
+  .code{display:flex;gap:10px;justify-content:center;margin:14px 0}
+  .code input{width:54px;height:64px;text-align:center;font-size:2rem;font-family:"Courier New",monospace;
+    border-radius:10px;border:2px solid var(--gold);background:var(--panel2);color:var(--gold2)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .stat .v{font-family:"Courier New",monospace;font-size:1.5rem;color:var(--gold2);font-weight:bold}
+  .stat .k{font-size:.8rem;color:var(--muted)}
+  .stat.wide{grid-column:1/3}
+  .center{text-align:center}
+  .crown{font-size:3.2rem;text-align:center}
+  .word{font-family:"Courier New",monospace;font-size:1.8rem;letter-spacing:6px;color:var(--gold2);text-align:center;margin:8px 0}
+  ol.sol{padding-left:22px;margin:6px 0} ol.sol li{margin:4px 0}
+  .foot{font-size:.75rem;color:var(--muted);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+
+<header class="bar hidden" id="bar"><div class="in">
+  <span class="timer" id="timer">12:00</span>
+  <span class="pill" id="pillErr">Fehler: 0</span>
+  <span class="pill" id="pillHint">Hilfekarte: 1</span>
+</div></header>
+
+<div class="toast" id="toast">−40 Sekunden</div>
+
+<div class="wrap">
+
+<!-- START -->
+<section id="s-start">
+  <div class="crown">🔒</div>
+  <h1>Bismarcks Kassette</h1>
+  <div class="sub">Mini-Escape-Room · Auf dem Weg zum Nationalstaat</div>
+  <div class="card story">
+    <p><b>Versailles, 17. Januar 1871, kurz vor Mitternacht.</b></p>
+    <p>Morgen soll im Spiegelsaal das Deutsche Kaiserreich ausgerufen werden. Doch Bismarcks Kassette mit der Proklamationsurkunde ist mit <b>vier Schlössern</b> verriegelt.</p>
+    <p>Sein Sekretär ist spurlos verschwunden. Er hat nur Notizen hinterlassen, und einige davon sind verfälscht.</p>
+    <p>Öffnet alle vier Schlösser, bevor der Morgen graut, sonst fällt die Proklamation aus!</p>
+  </div>
+  <div class="card">
+    <b>Regeln</b>
+    <ul style="padding-left:20px;margin:6px 0">
+      <li>Ihr habt <b>12 Minuten</b>.</li>
+      <li>Die Schlösser könnt ihr in <b>beliebiger Reihenfolge</b> öffnen.</li>
+      <li>Jede falsche Antwort kostet <b>40 Sekunden</b>.</li>
+      <li>Ihr habt <b>eine Hilfekarte</b> für das ganze Spiel.</li>
+    </ul>
+    <div class="lbl">Name(n)</div>
+    <input type="text" id="names" placeholder="z. B. Lena &amp; Tim" maxlength="60">
+    <button class="btn" id="btnStart">Spiel starten</button>
+  </div>
+</section>
+
+<!-- HUB -->
+<section id="s-hub" class="hidden">
+  <h2 class="center">Die Kassette</h2>
+  <p class="center" style="color:var(--muted);margin:0">Tippt auf ein Schloss, um es zu knacken.</p>
+  <div class="locks" id="locks"></div>
+  <button class="btn" id="btnFinal" disabled>Kassette öffnen</button>
+</section>
+
+<!-- PUZZLE CONTAINER -->
+<section id="s-puzzle" class="hidden">
+  <div class="row">
+    <button class="btn ghost small" id="btnBack">← Zur Kassette</button>
+    <button class="btn ghost small" id="btnHint">🃏 Hilfekarte</button>
+  </div>
+  <div id="pz"></div>
+</section>
+
+<!-- FINAL CODE -->
+<section id="s-final" class="hidden">
+  <div class="crown">🗝️</div>
+  <h2 class="center">Das letzte Zahlenschloss</h2>
+  <div class="card story">Alle vier Schlösser sind offen. Unter dem Deckel liegt ein Zahlenschloss. Der Sekretär hat notiert: <i>„Die vier Ziffern der Schlösser ergeben das Jahr, in dem morgen Geschichte geschrieben wird.“</i></div>
+  <div class="code">
+    <input inputmode="numeric" maxlength="1" class="cd"><input inputmode="numeric" maxlength="1" class="cd">
+    <input inputmode="numeric" maxlength="1" class="cd"><input inputmode="numeric" maxlength="1" class="cd">
+  </div>
+  <button class="btn" id="btnCode">Öffnen</button>
+  <div id="finalMsg"></div>
+</section>
+
+<!-- WIN -->
+<section id="s-win" class="hidden">
+  <div class="crown">👑</div>
+  <h1 id="winTitle">Die Kassette ist offen!</h1>
+  <div class="card story" id="winStory"></div>
+  <div class="stats">
+    <div class="stat wide"><div class="k" id="winTimeLbl">Übrige Zeit</div><div class="v" id="winTime"></div></div>
+    <div class="stat"><div class="k">Fehler</div><div class="v" id="winErr"></div></div>
+    <div class="stat"><div class="k">Hilfekarte</div><div class="v" id="winHint"></div></div>
+    <div class="stat wide"><div class="k">Gespielt von</div><div class="v" style="font-size:1.1rem" id="winNames"></div><div class="k" id="winDate"></div></div>
+  </div>
+  <p class="center" style="color:var(--muted);font-size:.9rem">📸 Macht einen Screenshot von diesem Bildschirm.</p>
+</section>
+
+<div class="foot">Geschichte Q1 · Grundlage: Kurzreferate und Lehrbuch S. 160–163</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var LIMIT = 720, PENALTY = 40;
+var S = {start:0, end:0, wrong:0, hintUsed:false, solved:{}, current:null, names:""};
+var $ = function(id){return document.getElementById(id);};
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function remaining(){var now=S.end||Date.now();return LIMIT-Math.floor((now-S.start)/1000)-S.wrong*PENALTY;}
+function fmt(sec){var neg=sec<0;sec=Math.abs(sec);var m=Math.floor(sec/60),s=sec%60;return (neg?"−":"")+m+":"+(s<10?"0":"")+s;}
+function tick(){var r=remaining();var t=$("timer");t.textContent=fmt(r);t.className="timer"+(r<0?" over":(r<120?" low":""));}
+function show(id){["s-start","s-hub","s-puzzle","s-final","s-win"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});window.scrollTo(0,0);}
+function penalty(){S.wrong++;$("pillErr").textContent="Fehler: "+S.wrong;var t=$("toast");t.classList.add("show");setTimeout(function(){t.classList.remove("show");},1300);tick();}
+function updHintPill(){$("pillHint").textContent="Hilfekarte: "+(S.hintUsed?0:1);}
+
+/* ---------- DATA ---------- */
+var LOCKS = [
+ {id:"chrono", ic:"⏳", t:"Chronologie", digit:"1"},
+ {id:"bedeutung", ic:"🧩", t:"Beitrag zur Einheit", digit:"8"},
+ {id:"begriffe", ic:"📜", t:"Fachbegriffe", digit:"7"},
+ {id:"fehler", ic:"📝", t:"Notizen reparieren", digit:"1"}
+];
+
+var CHRONO = [
+ {t:"Bismarck wird preußischer Ministerpräsident und regiert ohne genehmigten Haushalt.", y:"1862", l:"E"},
+ {t:"Preußen und Österreich stürmen gemeinsam die Düppeler Schanzen.", y:"1864", l:"I"},
+ {t:"Schlacht bei Königgrätz: Preußen besiegt Österreich.", y:"1866", l:"N"},
+ {t:"Die Staaten nördlich der Mainlinie gründen den Norddeutschen Bund.", y:"1867", l:"H"},
+ {t:"Bismarck veröffentlicht die gekürzte Emser Depesche, Frankreich erklärt den Krieg.", y:"Juli 1870", l:"E"},
+ {t:"Napoleon III. gerät bei Sedan in Gefangenschaft.", y:"September 1870", l:"I"},
+ {t:"Kaiserproklamation im Spiegelsaal von Versailles.", y:"18. Januar 1871", l:"T"}
+];
+
+var E1="Heeres- und Verfassungskonflikt 1862–1866", E2="Deutsch-Dänischer Krieg 1864", E3="Deutsch-Deutscher Krieg 1866",
+    E4="Norddeutscher Bund 1867", E5="Deutsch-Französischer Krieg 1870/71", E6="Kaiserproklamation 1871";
+var BEDEUTUNG = [
+ {q:"„Monarchie und Militär setzen sich gegen das Parlament durch.“", o:[E1,E3,E6], a:E1},
+ {q:"„Preußen und Österreich siegen gemeinsam, doch der Streit um Schleswig-Holstein führt bald zum Bruch.“", o:[E2,E3,E5], a:E2},
+ {q:"„Österreich scheidet aus Deutschland aus, die kleindeutsche Lösung setzt sich durch.“", o:[E3,E2,E4], a:E3},
+ {q:"„Ein Bundesstaat nördlich der Mainlinie entsteht, das Vorbild der späteren Reichsverfassung.“", o:[E4,E6,E1], a:E4},
+ {q:"„Der gemeinsame Krieg bringt die süddeutschen Staaten an Preußens Seite.“", o:[E5,E2,E4], a:E5},
+ {q:"„Die Fürsten gründen das Reich, nicht das Volk: Einheit ‚von oben‘.“", o:[E6,E4,E1], a:E6}
+];
+
+var BEGRIFFE = {
+ options:["Lückentheorie","Indemnität","Mainlinie","Schutz- und Trutzbündnisse","Emser Depesche","Junker"],
+ items:[
+  {q:"Bismarcks Begründung, ohne genehmigten Haushalt zu regieren: Die Verfassung regelt den Streitfall nicht, also entscheidet der König.", a:"Lückentheorie"},
+  {q:"Nachträgliche Billigung der Staatsausgaben durch das Parlament (1866).", a:"Indemnität"},
+  {q:"Grenze zwischen dem Norddeutschen Bund und den süddeutschen Staaten.", a:"Mainlinie"},
+  {q:"Geheime Militärbündnisse Preußens mit den süddeutschen Staaten nach 1866.", a:"Schutz- und Trutzbündnisse"},
+  {q:"Von Bismarck gekürzt und verschärft veröffentlichtes Telegramm, das Frankreich provozierte.", a:"Emser Depesche"},
+  {q:"Adeliger Großgrundbesitzer in Preußen, so wie Bismarck selbst.", a:"Junker"}
+ ]
+};
+
+var NOTIZEN = [
+ {q:"1849 lehnte ___ die Kaiserkrone der Paulskirche ab.", o:["König Friedrich Wilhelm IV.","Otto von Bismarck","Wilhelm I."], a:"König Friedrich Wilhelm IV.", x:"Bismarck unterstützte die Ablehnung."},
+ {q:"Im Verfassungskonflikt ___ das Abgeordnetenhaus die Kosten der Heeresreform.", o:["verweigerte","bewilligte","vertagte"], a:"verweigerte", x:"Bismarck regierte daraufhin ohne Haushalt (Lückentheorie)."},
+ {q:"Nach dem Deutsch-Dänischen Krieg verwalteten Preußen und ___ Schleswig und Holstein gemeinsam.", o:["Österreich","Frankreich","Russland"], a:"Österreich", x:"Der Streit darum führte 1866 zum Krieg."},
+ {q:"Die Emser Depesche war ein ___, das Bismarck gekürzt veröffentlichte.", o:["Telegramm","Gespräch","Zeitungsartikel"], a:"Telegramm", x:"Das provozierte Frankreich zur Kriegserklärung."},
+ {q:"Morgen wird ___ im Spiegelsaal zum Deutschen Kaiser ausgerufen.", o:["Wilhelm I.","Friedrich Wilhelm I.","Friedrich III."], a:"Wilhelm I.", x:"Friedrich Wilhelm I. war der „Soldatenkönig“ im 18. Jahrhundert."}
+];
+
+/* ---------- HUB ---------- */
+function renderHub(){
+  var h="";
+  LOCKS.forEach(function(L){
+    var o=!!S.solved[L.id];
+    h+='<button class="lock'+(o?' open':'')+'" data-id="'+L.id+'"><div class="ic">'+(o?'🔓':L.ic)+'</div><div class="t">'+L.t+'</div><div class="d">'+(o?L.digit:'?')+'</div></button>';
+  });
+  $("locks").innerHTML=h;
+  Array.prototype.forEach.call($("locks").querySelectorAll(".lock"),function(b){
+    b.onclick=function(){openPuzzle(b.getAttribute("data-id"));};
+  });
+  var all=LOCKS.every(function(L){return S.solved[L.id];});
+  $("btnFinal").disabled=!all;
+}
+
+function openPuzzle(id){
+  S.current=id;
+  $("btnHint").disabled=S.hintUsed||!!S.solved[id];
+  $("btnHint").textContent=S.hintUsed?"🃏 Hilfekarte verbraucht":"🃏 Hilfekarte";
+  hintArm=false;
+  ({chrono:pChrono,bedeutung:pBedeutung,begriffe:pBegriffe,fehler:pFehler})[id]();
+  show("s-puzzle");
+}
+
+function solvedBlock(html){
+  return '<div class="msg ok">🔓 <b>Schloss geknackt!</b> Ziffer: <b>'+LOCKS.filter(function(L){return L.id===S.current;})[0].digit+'</b>'+(html||"")+'</div><button class="btn" onclick="document.getElementById(\'btnBack\').click()">Zur Kassette</button>';
+}
+
+/* ---------- PUZZLE 1: CHRONOLOGIE ---------- */
+var chronoPool, chronoOrder, chronoYears=false;
+function pChrono(){
+  if(!chronoPool){chronoPool=shuffle(CHRONO.map(function(c,i){return i;}));chronoOrder=[];}
+  drawChrono();
+}
+function drawChrono(){
+  var done=S.solved.chrono;
+  var h='<h2>⏳ Chronologie</h2><div class="card story">Die Akten des Sekretärs sind durcheinandergeraten. Bringt die Ereignisse in die richtige Reihenfolge: zuerst das früheste.</div>';
+  if(done){
+    h+='<ol class="sol">'+CHRONO.map(function(c){return '<li><b>'+c.y+':</b> '+esc(c.t)+'</li>';}).join("")+'</ol>'+solvedBlock();
+    $("pz").innerHTML=h;return;
+  }
+  h+='<div class="lbl">Eure Reihenfolge (antippen = zurücklegen)</div>';
+  chronoOrder.forEach(function(i,k){h+='<div class="item" data-o="'+k+'"><span class="n">'+(k+1)+'</span><span>'+esc(CHRONO[i].t)+(chronoYears?'<span class="yr">'+CHRONO[i].y+'</span>':'')+'</span></div>';});
+  for(var k=chronoOrder.length;k<CHRONO.length;k++) h+='<div class="slot">Platz '+(k+1)+'</div>';
+  h+='<div class="lbl">Ereignisse (antippen = einsortieren)</div>';
+  chronoPool.forEach(function(i){if(chronoOrder.indexOf(i)<0)h+='<div class="item" data-p="'+i+'"><span class="n">+</span><span>'+esc(CHRONO[i].t)+(chronoYears?'<span class="yr">'+CHRONO[i].y+'</span>':'')+'</span></div>';});
+  h+='<button class="btn" id="chk" '+(chronoOrder.length<CHRONO.length?'disabled':'')+'>Prüfen</button><div id="m"></div>';
+  $("pz").innerHTML=h;
+  Array.prototype.forEach.call($("pz").querySelectorAll("[data-p]"),function(e){e.onclick=function(){chronoOrder.push(+e.getAttribute("data-p"));drawChrono();};});
+  Array.prototype.forEach.call($("pz").querySelectorAll("[data-o]"),function(e){e.onclick=function(){chronoOrder.splice(+e.getAttribute("data-o"),1);drawChrono();};});
+  $("chk").onclick=function(){
+    var right=chronoOrder.filter(function(v,k){return v===k;}).length;
+    if(right===CHRONO.length){S.solved.chrono=true;drawChrono();}
+    else{penalty();$("m").innerHTML='<div class="msg err">Noch nicht richtig: <b>'+right+' von 7</b> stehen am richtigen Platz.</div>';}
+  };
+}
+
+/* ---------- MATCHING (PUZZLE 2 + 3) ---------- */
+var matchState={};
+function pMatch(key,data,title,ic,story){
+  if(!matchState[key]) matchState[key]={order:shuffle(data.items.map(function(x,i){return i;})),opts:shuffle(data.options),val:{},locked:{}};
+  var st=matchState[key], done=S.solved[key];
+  var h='<h2>'+ic+' '+title+'</h2><div class="card story">'+story+'</div>';
+  st.order.forEach(function(i){
+    var it=data.items[i], v=st.val[i]||"", lk=st.locked[i]||done;
+    h+='<div class="match'+(lk?' ok':'')+'" data-i="'+i+'"><div>'+esc(it.q)+'</div>';
+    if(lk){h+='<div style="margin-top:6px;color:#9fd8ad"><b>✓ '+esc(it.a)+'</b></div>';}
+    else{h+='<select data-i="'+i+'"><option value="">– auswählen –</option>'+st.opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select>';}
+    h+='</div>';
+  });
+  if(done){h+=solvedBlock();$("pz").innerHTML=h;return;}
+  h+='<button class="btn" id="chk">Prüfen</button><div id="m"></div>';
+  $("pz").innerHTML=h;
+  Array.prototype.forEach.call($("pz").querySelectorAll("select"),function(s){
+    s.onchange=function(){st.val[+s.getAttribute("data-i")]=s.value;s.parentNode.classList.remove("bad");};
+  });
+  $("chk").onclick=function(){
+    var n=data.items.length, missing=0, wrongIdx=[];
+    data.items.forEach(function(it,i){if(st.locked[i])return;var v=st.val[i]||"";if(!v)missing++;else if(v!==it.a)wrongIdx.push(i);});
+    if(missing){$("m").innerHTML='<div class="msg hint">Bitte erst alle '+n+' Felder ausfüllen.</div>';return;}
+    if(!wrongIdx.length){S.solved[key]=true;pMatch(key,data,title,ic,story);return;}
+    penalty();
+    $("m").innerHTML='<div class="msg err"><b>'+wrongIdx.length+' Zuordnung'+(wrongIdx.length>1?'en sind':' ist')+' falsch.</b> Überprüft eure Auswahl.</div>';
+  };
+}
+function pBegriffe(){pMatch("begriffe",BEGRIFFE,"Fachbegriffe","📜","Der Sekretär hat nur Erklärungen notiert, die Fachbegriffe fehlen. Ordnet jeder Erklärung den richtigen Begriff zu.");}
+
+/* ---------- MULTIPLE CHOICE (PUZZLE 2 + 4) ---------- */
+var mcState={};
+function blank(q,fill){return esc(q).replace("___",fill?'<b style="color:#9fd8ad">'+esc(fill)+'</b>':'<b style="color:var(--gold2)">_____</b>');}
+function pMC(key,data,title,ic,story){
+  if(!mcState[key]) mcState[key]={order:shuffle(data.map(function(x,i){return i;})),opts:data.map(function(d){return shuffle(d.o);}),val:{},locked:{}};
+  var st=mcState[key], done=S.solved[key];
+  var h='<h2>'+ic+' '+title+'</h2><div class="card story">'+story+'</div>';
+  st.order.forEach(function(i,k){
+    var d=data[i], lk=done||st.locked[i];
+    h+='<div class="match'+(lk?' ok':'')+'"><div><b>'+(k+1)+'.</b> '+(d.q.indexOf("___")>=0?blank(d.q,lk?d.a:null):esc(d.q))+'</div>';
+    if(lk){
+      if(d.q.indexOf("___")<0) h+='<div style="margin-top:6px;color:#9fd8ad"><b>✓ '+esc(d.a)+'</b></div>';
+      if(done&&d.x) h+='<div style="margin-top:4px;color:var(--muted);font-size:.92rem">'+esc(d.x)+'</div>';
+    }else{
+      h+='<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">';
+      st.opts[i].forEach(function(o){
+        var sel=st.val[i]===o;
+        h+='<button class="opt" data-i="'+i+'" data-o="'+esc(o)+'" style="text-align:left;padding:10px;border-radius:8px;border:1px solid '+(sel?'var(--gold)':'var(--line)')+';background:'+(sel?'#4a3a1c':'#15120e')+';color:var(--text)">'+(sel?'● ':'○ ')+esc(o)+'</button>';
+      });
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  if(done){h+=solvedBlock();$("pz").innerHTML=h;return;}
+  h+='<button class="btn" id="chk">Prüfen</button><div id="m"></div>';
+  $("pz").innerHTML=h;
+  Array.prototype.forEach.call($("pz").querySelectorAll(".opt"),function(b){
+    b.onclick=function(){st.val[+b.getAttribute("data-i")]=b.getAttribute("data-o");var y=window.scrollY;pMC(key,data,title,ic,story);window.scrollTo(0,y);};
+  });
+  $("chk").onclick=function(){
+    var missing=0,wrong=0;
+    data.forEach(function(d,i){if(st.locked[i])return;var v=st.val[i];if(!v)missing++;else if(v!==d.a)wrong++;});
+    if(missing){$("m").innerHTML='<div class="msg hint">Bitte erst bei allen '+data.length+' Aufgaben eine Antwort wählen.</div>';return;}
+    if(!wrong){S.solved[key]=true;pMC(key,data,title,ic,story);window.scrollTo(0,0);return;}
+    penalty();
+    $("m").innerHTML='<div class="msg err">Noch <b>'+wrong+'</b> '+(wrong>1?'Antworten sind':'Antwort ist')+' falsch.</div>';
+  };
+}
+function pBedeutung(){pMC("bedeutung",BEDEUTUNG,"Beitrag zur Einheit","🧩","Bismarck will wissen, welches Ereignis was zur deutschen Einheit beigetragen hat. Wählt zu jeder Aussage das passende Ereignis.");}
+function pFehler(){pMC("fehler",NOTIZEN,"Notizen reparieren","📝","Der Fälscher war in den Notizen des Sekretärs am Werk: In jedem Satz hat er ein Wort vertauscht. Tippt jeweils das richtige Wort an.");}
+
+/* ---------- HINT ---------- */
+var hintArm=false;
+$("btnHint").onclick=function(){
+  if(S.hintUsed||S.solved[S.current])return;
+  if(!hintArm){hintArm=true;$("btnHint").textContent="Wirklich einsetzen? Nochmal tippen";return;}
+  S.hintUsed=true;updHintPill();$("btnHint").disabled=true;$("btnHint").textContent="🃏 Hilfekarte verbraucht";
+  var id=S.current;
+  if(id==="chrono"){chronoYears=true;drawChrono();flashHint("Die Jahreszahlen stehen jetzt bei den Ereignissen.");}
+  else if(id==="begriffe"){
+    var st=matchState.begriffe, c=0;
+    st.order.forEach(function(i){if(c<2&&!st.locked[i]){st.locked[i]=true;st.val[i]=BEGRIFFE.items[i].a;c++;}});
+    pBegriffe();flashHint("Zwei Zuordnungen wurden aufgedeckt.");
+  }else{
+    var data=id==="bedeutung"?BEDEUTUNG:NOTIZEN, m=mcState[id], c2=0;
+    m.order.forEach(function(i){if(c2<2&&!m.locked[i]){m.locked[i]=true;m.val[i]=data[i].a;c2++;}});
+    (id==="bedeutung"?pBedeutung:pFehler)();flashHint("Zwei richtige Antworten wurden aufgedeckt.");
+  }
+};
+function flashHint(t){var m=$("m");if(m)m.innerHTML='<div class="msg hint">🃏 '+t+'</div>';}
+
+/* ---------- NAV ---------- */
+$("btnBack").onclick=function(){renderHub();show("s-hub");};
+$("btnFinal").onclick=function(){show("s-final");document.querySelector(".cd").focus();};
+$("btnStart").onclick=function(){
+  S.names=$("names").value.trim();S.start=Date.now();
+  $("bar").classList.remove("hidden");tick();setInterval(tick,500);
+  renderHub();show("s-hub");
+};
+
+var cds=document.querySelectorAll(".cd");
+Array.prototype.forEach.call(cds,function(inp,k){
+  inp.oninput=function(){inp.value=inp.value.replace(/\D/g,"").slice(-1);if(inp.value&&k<cds.length-1)cds[k+1].focus();};
+});
+$("btnCode").onclick=function(){
+  var code=Array.prototype.map.call(cds,function(c){return c.value;}).join("");
+  if(code.length<4){$("finalMsg").innerHTML='<div class="msg hint">Bitte alle vier Ziffern eingeben.</div>';return;}
+  if(code==="1871"){win();}
+  else{penalty();$("finalMsg").innerHTML='<div class="msg err">Das Schloss klemmt. Falscher Code.</div>';}
+};
+
+function win(){
+  S.end=Date.now();tick();
+  var r=remaining();
+  $("winTitle").textContent=r>=0?"Die Kassette ist offen!":"Geschafft, aber zu spät!";
+  $("winStory").innerHTML=(r>=0?"Pünktlich zum Morgengrauen haltet ihr die Urkunde in den Händen. ":"Die Sonne steht schon über Versailles, als ihr die Urkunde endlich herausholt. ")+
+    "Am <b>18. Januar 1871</b> wird König <b>Wilhelm I.</b> im Spiegelsaal zum <b>Deutschen Kaiser</b> ausgerufen. Das Kaiserreich ist gegründet, „von oben“ durch die Fürsten und nicht durch das Volk.";
+  $("winTimeLbl").textContent=r>=0?"Übrige Zeit":"Zeit überzogen";
+  $("winTime").textContent=fmt(Math.abs(r));
+  $("winTime").style.color=r>=0?"":"var(--red)";
+  $("winErr").textContent=S.wrong+" (−"+fmt(S.wrong*PENALTY)+")";
+  $("winHint").textContent=S.hintUsed?"genutzt":"nicht genutzt";
+  $("winNames").textContent=S.names||"–";
+  var d=new Date();$("winDate").textContent=d.toLocaleDateString("de-DE")+", "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr";
+  $("pillHint").classList.add("hidden");
+  show("s-win");
+}
+updHintPill();
+})();
+</script>
+</body>
+</html>
